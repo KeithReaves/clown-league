@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draft Results - Clown League</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        darkbg: '#1A1A1B',
+                        darkcard: '#2A2A2B'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .lightbox-overlay {
+            background-color: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="bg-darkbg text-gray-200 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <custom-auth-modal></custom-auth-modal>
+
+    <main class="container mx-auto px-4 py-8 hidden">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-primary mb-2">Draft Results</h1>
+            <p class="text-gray-400">Click any board to view full size</p>
+        </header>
+
+        <section id="admin-draft-controls" class="hidden mb-12 bg-darkcard p-6 rounded-lg border border-gray-700 shadow-xl">
+            <h2 class="text-xl font-bold text-blue-500 mb-4 flex items-center">
+                <i data-feather="plus-circle" class="mr-2"></i> Add New Draft Board
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Season Year</label>
+                    <input type="text" id="draft-year" placeholder="e.g. 2025" class="w-full bg-gray-800 border border-gray-700 p-2 rounded text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Select Image File</label>
+                    <input type="file" id="draft-image-file" accept="image/*" class="w-full bg-gray-800 border border-gray-700 p-1.5 rounded text-gray-400 file:mr-4 file:py-1 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+                </div>
+                <button onclick="addDraftBoard()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded transition-all">
+                    Save to Gallery
+                </button>
+            </div>
+        </section>
+
+        <div id="draft-gallery" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            </div>
+    </main>
+
+    <div id="lightbox" class="hidden fixed inset-0 z-[100] flex items-center justify-center lightbox-overlay cursor-zoom-out" onclick="closeLightbox()">
+        <button class="absolute top-6 right-6 text-white hover:text-red-500 transition-colors">
+            <i data-feather="x" class="w-10 h-10"></i>
+        </button>
+        <div class="max-w-[90%] max-h-[90vh] flex items-center justify-center" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="Enlarged Draft" class="max-w-full max-h-[90vh] object-contain shadow-2xl rounded">
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let draftResults = JSON.parse(localStorage.getItem('clown_drafts')) || [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDraftImages();
+            const isAdmin = localStorage.getItem('clown_isAdmin') === 'true';
+            const adminPanel = document.getElementById('admin-draft-controls');
+            if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
+        });
+
+        function renderDraftImages() {
+            const gallery = document.getElementById('draft-gallery');
+            const isAdmin = localStorage.getItem('clown_isAdmin') === 'true';
+
+            if (draftResults.length === 0) {
+                gallery.innerHTML = `
+                    <div class="col-span-full text-center py-20 bg-darkcard border border-dashed border-gray-700 rounded-lg">
+                        <p class="text-gray-500">No draft boards found.</p>
+                    </div>`;
+                return;
+            }
+
+            gallery.innerHTML = draftResults.map((draft, index) => `
+                <div class="bg-darkcard rounded-lg overflow-hidden shadow-2xl border border-gray-800 group">
+                    <div class="p-4 bg-gray-900 flex justify-between items-center border-b border-gray-800">
+                        <h3 class="text-xl font-bold text-blue-500">${draft.year} Draft Board</h3>
+                        <div class="flex space-x-2">
+                            <button onclick="downloadImage(${index})" class="text-gray-400 hover:text-white p-1" title="Download">
+                                <i data-feather="download"></i>
+                            </button>
+                            ${isAdmin ? `
+                                <button onclick="deleteDraft(${index})" class="text-red-500 hover:text-red-400 p-1" title="Delete">
+                                    <i data-feather="trash-2"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="bg-black cursor-zoom-in overflow-hidden" onclick="openLightbox('${draft.data}')">
+                        <img src="${draft.data}" alt="${draft.year} Draft" class="w-full h-auto object-contain max-h-[400px] transition-transform duration-300 group-hover:scale-105">
+                    </div>
+                </div>
+            `).join('');
+            
+            if (window.feather) feather.replace();
+        }
+
+        // --- Lightbox Functions ---
+        function openLightbox(imgSrc) {
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightbox-img');
+            lightboxImg.src = imgSrc;
+            lightbox.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Stop scrolling background
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.add('hidden');
+            document.body.style.overflow = 'auto'; // Re-enable scrolling
+        }
+
+        // --- Core Functions ---
+        function addDraftBoard() {
+            const yearInput = document.getElementById('draft-year');
+            const fileInput = document.getElementById('draft-image-file');
+            const year = yearInput.value;
+            const file = fileInput.files[0];
+
+            if (!year || !file) {
+                alert('Please enter a year and select an image.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                draftResults.unshift({ year: year, data: base64Data });
+                try {
+                    localStorage.setItem('clown_drafts', JSON.stringify(draftResults));
+                    renderDraftImages();
+                    yearInput.value = '';
+                    fileInput.value = '';
+                } catch (err) {
+                    alert("Image too large for browser memory.");
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function deleteDraft(index) {
+            if (confirm('Permanently delete this draft board?')) {
+                draftResults.splice(index, 1);
+                localStorage.setItem('clown_drafts', JSON.stringify(draftResults));
+                renderDraftImages();
+            }
+        }
+
+        function downloadImage(index) {
+            const draft = draftResults[index];
+            const link = document.createElement('a');
+            link.href = draft.data;
+            link.download = `ClownLeague_Draft_${draft.year}.png`;
+            link.click();
+        }
+    </script>
+</body>
+</html>

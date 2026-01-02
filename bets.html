@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shotgun Bets - Clown League</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        darkbg: '#1A1A1B',
+                        darkcard: '#2A2A2B'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-gray-200 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <custom-auth-modal></custom-auth-modal>
+
+    <main class="container mx-auto px-4 py-8 hidden">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-primary mb-2">Shotgun Bets</h1>
+            <p class="text-gray-400">High stakes, low dignity.</p>
+        </header>
+
+        <section id="admin-bets-controls" class="hidden mb-8 bg-darkcard p-6 rounded-lg border border-gray-700 shadow-xl">
+            <h2 class="text-xl font-bold text-blue-500 mb-4 flex items-center">
+                <i data-feather="plus-circle" class="mr-2"></i> Create New Bet
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Bet Description</label>
+                    <input type="text" id="bet-desc" placeholder="e.g. Last place shotguns a warm beer" 
+                        class="w-full bg-gray-800 border border-gray-700 p-2 rounded text-white outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Participants</label>
+                    <input type="text" id="bet-participants" placeholder="e.g. Mike vs John" 
+                        class="w-full bg-gray-800 border border-gray-700 p-2 rounded text-white outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Bet Amount / Stake</label>
+                    <input type="text" id="bet-amount" placeholder="e.g. $20, 1 Shotgun, A Jersey" 
+                        class="w-full bg-gray-800 border border-gray-700 p-2 rounded text-white outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <button onclick="addNewBet()" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition-all">
+                Post Bet
+            </button>
+        </section>
+
+        <div id="bets-list" class="grid gap-4 max-w-4xl mx-auto">
+            </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Load persistent data
+        let bets = JSON.parse(localStorage.getItem('clown_bets')) || [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderBets();
+            
+            // Toggle Admin visibility based on login
+            const isAdmin = localStorage.getItem('clown_isAdmin') === 'true';
+            const adminPanel = document.getElementById('admin-bets-controls');
+            if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
+        });
+
+        function renderBets() {
+            const container = document.getElementById('bets-list');
+            const isAdmin = localStorage.getItem('clown_isAdmin') === 'true';
+
+            if (bets.length === 0) {
+                container.innerHTML = `<p class="text-center text-gray-500 py-10">No active bets yet. Admin needs to stop being lazy.</p>`;
+                return;
+            }
+
+            container.innerHTML = bets.map((bet, index) => `
+                <div class="bg-darkcard border border-gray-800 p-6 rounded-lg shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-1">
+                            <span class="px-2 py-0.5 rounded bg-blue-900/50 text-blue-400 text-xs font-bold uppercase tracking-wider border border-blue-800">
+                                Stake: ${bet.amount || 'N/A'}
+                            </span>
+                            <span class="px-2 py-0.5 rounded text-xs font-bold ${bet.status === 'Pending' ? 'bg-yellow-900/50 text-yellow-400 border border-yellow-800' : 'bg-green-900/50 text-green-400 border border-green-800'}">
+                                ${bet.status}
+                            </span>
+                        </div>
+                        <p class="text-xl font-semibold text-white mb-1">${bet.description}</p>
+                        <p class="text-gray-400 text-sm italic">
+                            Involved: ${bet.participants}
+                        </p>
+                    </div>
+                    
+                    ${isAdmin ? `
+                        <div class="flex space-x-2 border-t md:border-t-0 border-gray-700 pt-4 md:pt-0 w-full md:w-auto justify-end">
+                            <button onclick="toggleStatus(${index})" class="p-2 text-gray-400 hover:text-green-500 transition-colors" title="Toggle Status">
+                                <i data-feather="${bet.status === 'Pending' ? 'check-circle' : 'refresh-cw'}"></i>
+                            </button>
+                            <button onclick="deleteBet(${index})" class="p-2 text-gray-400 hover:text-red-500 transition-colors" title="Delete">
+                                <i data-feather="trash-2"></i>
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+            
+            if (window.feather) feather.replace();
+        }
+
+        function addNewBet() {
+            const desc = document.getElementById('bet-desc').value;
+            const parts = document.getElementById('bet-participants').value;
+            const amount = document.getElementById('bet-amount').value;
+
+            if (!desc || !parts || !amount) {
+                alert('Fill out all three fields, you clown.');
+                return;
+            }
+
+            bets.unshift({ 
+                description: desc, 
+                participants: parts, 
+                amount: amount, 
+                status: "Pending" 
+            });
+
+            saveAndRender();
+            
+            // Clear inputs
+            document.getElementById('bet-desc').value = '';
+            document.getElementById('bet-participants').value = '';
+            document.getElementById('bet-amount').value = '';
+        }
+
+        function toggleStatus(index) {
+            bets[index].status = bets[index].status === 'Pending' ? 'Completed' : 'Pending';
+            saveAndRender();
+        }
+
+        function deleteBet(index) {
+            if (confirm('Delete this bet?')) {
+                bets.splice(index, 1);
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('clown_bets', JSON.stringify(bets));
+            renderBets();
+        }
+    </script>
+</body>
+</html>

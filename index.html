@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clown League - Fantasy Football</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        darkbg: '#1A1A1B',
+                        darkcard: '#2A2A2B'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-gray-200 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <custom-auth-modal></custom-auth-modal>
+
+    <main class="container mx-auto px-4 py-8">
+        <section class="text-center mb-12">
+            <h1 class="text-5xl font-bold text-primary mb-4">Clown League</h1>
+            <p class="text-xl text-secondary">Where fantasy football dreams go to die</p>
+        </section>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <section class="bg-darkcard p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-primary mb-4 border-b border-gray-700 pb-2">League Champions</h2>
+                <div id="champions-list" class="space-y-3">
+                    <!-- Will be populated by JS -->
+                </div>
+                <div id="admin-champion-controls" class="hidden mt-4">
+                    <button onclick="addChampion()" class="bg-primary hover:bg-blue-700 text-white py-2 px-4 rounded">
+                        Add Champion
+                    </button>
+                </div>
+            </section>
+
+            <section class="bg-darkcard p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-primary mb-4 border-b border-gray-700 pb-2">League Losers</h2>
+                <div id="losers-list" class="space-y-3">
+                    <!-- Will be populated by JS -->
+                </div>
+                <div id="admin-loser-controls" class="hidden mt-4">
+                    <button onclick="addLoser()" class="bg-primary hover:bg-blue-700 text-white py-2 px-4 rounded">
+                        Add Loser
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        feather.replace();
+    </script>
+<script src="https://huggingface.co/deepsite/deepsite-badge.js"></script>
+</body>
+</html>
