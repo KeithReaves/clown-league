@@ -146,6 +146,7 @@ function deleteLoser(year) {
 }
 
 // --- AUTH FUNCTIONS ---
+
 function showAuthModal() {
     const modal = document.getElementById('auth-modal');
     if (modal) modal.classList.remove('hidden');
@@ -156,9 +157,28 @@ function hideAuthModal() {
     if (modal) modal.classList.add('hidden');
 }
 
-function checkAuth() {
-    const adminEls = document.querySelectorAll('#admin-champion-controls, #admin-loser-controls');
-    adminEls.forEach(el => el.classList.toggle('hidden', !isAdmin));
+// This is the function that handles the form submission
+function handleLogin(event) {
+    event.preventDefault(); // Stop page from refreshing
+    
+    // Look specifically inside the custom-auth-modal component
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value.trim();
+
+    if (username === 'admin' && password === 'admin123') {
+        localStorage.setItem('clown_isLoggedIn', 'true');
+        localStorage.setItem('clown_isAdmin', 'true');
+        location.reload(); // Refresh to show admin controls
+    } else if (username === 'user' && password === 'user123') {
+        localStorage.setItem('clown_isLoggedIn', 'true');
+        localStorage.setItem('clown_isAdmin', 'false');
+        location.reload(); // Refresh to show content
+    } else {
+        alert('Invalid credentials, you clown.');
+    }
 }
 
 function logout() {
@@ -166,3 +186,18 @@ function logout() {
     localStorage.removeItem('clown_isLoggedIn');
     window.location.href = 'index.html';
 }
+
+function checkAuth() {
+    const adminChampionControls = document.getElementById('admin-champion-controls');
+    const adminLoserControls = document.getElementById('admin-loser-controls');
+    
+    if (adminChampionControls) adminChampionControls.classList.toggle('hidden', !isAdmin);
+    if (adminLoserControls) adminLoserControls.classList.toggle('hidden', !isAdmin);
+}
+
+// Re-attach the event listener every time the page loads
+document.addEventListener('submit', (e) => {
+    if (e.target.closest('form')) {
+        handleLogin(e);
+    }
+});
